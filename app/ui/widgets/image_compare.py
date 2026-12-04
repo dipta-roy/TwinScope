@@ -102,8 +102,8 @@ class ImageCompareWidget(QWidget):
 
         # Update stats
         similarity_pct = result.similarity * 100
-        left_info = f"{result.left_info.width}x{result.left_info.height}" if result.left_path else "Missing"
-        right_info = f"{result.right_info.width}x{result.right_info.height}" if result.right_path else "Missing"
+        left_info = f"{result.left_info.width}x{result.left_info.height}" if result.left_info else "Missing"
+        right_info = f"{result.right_info.width}x{result.right_info.height}" if result.right_info else "Missing"
 
         self._stats_label.setText(f"Similarity: {similarity_pct:.2f}% | L: {left_info} | R: {right_info}")
 
@@ -243,7 +243,7 @@ class ImageDisplay(QWidget):
         self.update()
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        if self._left_pix.isNull():
+        if self._left_pix.isNull() and self._right_pix.isNull():
             return
 
         painter = QPainter(self)

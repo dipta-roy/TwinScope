@@ -222,14 +222,14 @@ class ThreeWayMergeEngine:
         events.sort()
 
         base_pos = 0
-        active_left: set[DiffRegion] = set()
-        active_right: set[DiffRegion] = set()
+        active_left: set[int] = set()
+        active_right: set[int] = set()
 
         # Track active hunk
         hunk_start = 0
         in_hunk = False
-        involved_left: set[DiffRegion] = set()
-        involved_right: set[DiffRegion] = set()
+        involved_left: set[int] = set()
+        involved_right: set[int] = set()
 
         i = 0
         while i < len(events):
@@ -259,11 +259,11 @@ class ThreeWayMergeEngine:
 
                 if type_ == START: # Start
                     if side == 0 and event_diff is not None:
-                        active_left.add(event_diff)
-                        involved_left.add(event_diff)
+                        active_left.add(id(event_diff))
+                        involved_left.add(id(event_diff))
                     elif side == 1 and event_diff is not None:
-                        active_right.add(event_diff)
-                        involved_right.add(event_diff)
+                        active_right.add(id(event_diff))
+                        involved_right.add(id(event_diff))
 
                     if not in_hunk and side != 2:
                         in_hunk = True
@@ -272,9 +272,9 @@ class ThreeWayMergeEngine:
 
                 elif type_ == END: # End
                     if side == 0 and event_diff is not None:
-                        active_left.discard(event_diff)
+                        active_left.discard(id(event_diff))
                     elif side == 1 and event_diff is not None:
-                        active_right.discard(event_diff)
+                        active_right.discard(id(event_diff))
 
                 i += 1
 
@@ -495,31 +495,39 @@ class ThreeWayMergeEngine:
         """Resolve a conflict based on the merge strategy."""
         if self.strategy == MergeStrategy.FAVOR_LEFT:
             conflict.resolution = ConflictResolution.USE_LEFT
-            return list(region.left_lines or [])
+            conflict.resolved_lines = list(region.left_lines or [])
+            conflict.auto_resolved = True
+            return conflict.resolved_lines
 
         elif self.strategy == MergeStrategy.FAVOR_RIGHT:
             conflict.resolution = ConflictResolution.USE_RIGHT
-            return list(region.right_lines or [])
+            conflict.resolved_lines = list(region.right_lines or [])
+            conflict.auto_resolved = True
+            return conflict.resolved_lines
 
         elif self.strategy == MergeStrategy.FAVOR_SHORTER:
             left_len = len(region.left_lines or [])
             right_len = len(region.right_lines or [])
             if left_len <= right_len:
                 conflict.resolution = ConflictResolution.USE_LEFT
-                return list(region.left_lines or [])
+                conflict.resolved_lines = list(region.left_lines or [])
             else:
                 conflict.resolution = ConflictResolution.USE_RIGHT
-                return list(region.right_lines or [])
+                conflict.resolved_lines = list(region.right_lines or [])
+            conflict.auto_resolved = True
+            return conflict.resolved_lines
 
         elif self.strategy == MergeStrategy.FAVOR_LONGER:
             left_len = len(region.left_lines or [])
             right_len = len(region.right_lines or [])
             if left_len >= right_len:
                 conflict.resolution = ConflictResolution.USE_LEFT
-                return list(region.left_lines or [])
+                conflict.resolved_lines = list(region.left_lines or [])
             else:
                 conflict.resolution = ConflictResolution.USE_RIGHT
-                return list(region.right_lines or [])
+                conflict.resolved_lines = list(region.right_lines or [])
+            conflict.auto_resolved = True
+            return conflict.resolved_lines
 
         else:  # MANUAL
             # Return conflict markers
@@ -646,7 +654,7 @@ class ThreeWayMergeEngine:
             if region.region_type == MergeRegionType.CONFLICT:
                 if conflict_idx < len(conflicts):
                     conflict = conflicts[conflict_idx]
-                    if conflict.resolution is not None and conflict.resolved_lines:
+                    if conflict.is_resolved and conflict.resolved_lines is not None:
                         merged.extend(conflict.resolved_lines)
                     else:
                         # Still unresolved - add conflict markers

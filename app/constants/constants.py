@@ -21,7 +21,7 @@ GITHUB_API_URL: str = f"https://api.github.com/repos/{REPO_OWNER}/{REPO_NAME}/re
 # =============================================================================
 APP_NAME: str = "TwinScope"
 APP_DISPLAY_NAME: str = "TwinScope"
-APP_VERSION: str = "1.2.1"
+APP_VERSION: str = "1.3.0"
 APP_ORGANIZATION: str = "TwinScope"
 APP_DOMAIN: str = "dipta-roy.github.io/TwinScope"
 APP_DESCRIPTION: str = "Professional File Comparison Tool"

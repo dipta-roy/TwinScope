@@ -62,7 +62,7 @@ if getattr(sys, 'frozen', False):
     APP_DIR = Path(sys.executable).parent
 else:
     # Running as script
-    APP_DIR = Path(__file__).parent.parent
+    APP_DIR = Path(__file__).parent
 
 RESOURCES_DIR = APP_DIR / RESOURCES_DIR_NAME
 ICONS_DIR = RESOURCES_DIR / ICONS_DIR_NAME

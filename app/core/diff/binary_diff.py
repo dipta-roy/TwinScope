@@ -507,7 +507,9 @@ class BinaryPatch:
         entries: list[BinaryPatch.PatchEntry] = []
 
         # Find differences
-        engine = BinaryDiffEngine()
+        engine = BinaryDiffEngine(
+            BinaryCompareOptions(max_differences=max(len(original), len(modified)) + 1)
+        )
         result = engine.compare_bytes(original, modified)
 
         # Group consecutive differences
@@ -521,10 +523,11 @@ class BinaryPatch:
                 if diff.offset > last_offset + 1:
                     # Save current group
                     if current_orig or current_new:
+                        orig_bytes = bytes(b for b in current_orig if b is not None)
                         entries.append(cls.PatchEntry(
                             offset=current_start,
-                            original_length=len(current_orig),
-                            original_bytes=bytes(b for b in current_orig if b is not None),
+                            original_length=len(orig_bytes),
+                            original_bytes=orig_bytes,
                             new_bytes=bytes(b for b in current_new if b is not None)
                         ))
                     current_start = diff.offset
@@ -537,10 +540,11 @@ class BinaryPatch:
 
             # Save last group
             if current_orig or current_new:
+                orig_bytes = bytes(b for b in current_orig if b is not None)
                 entries.append(cls.PatchEntry(
                     offset=current_start,
-                    original_length=len(current_orig),
-                    original_bytes=bytes(b for b in current_orig if b is not None),
+                    original_length=len(orig_bytes),
+                    original_bytes=orig_bytes,
                     new_bytes=bytes(b for b in current_new if b is not None)
                 ))
 
@@ -593,7 +597,7 @@ class BinaryPatch:
 
         # Entries
         for entry in entries:
-            data.extend(struct.pack('<QHH',
+            data.extend(struct.pack('<QII',
                 entry.offset,
                 entry.original_length,
                 len(entry.new_bytes)
@@ -622,8 +626,8 @@ class BinaryPatch:
 
         entries = []
         for _ in range(entry_count):
-            offset, orig_len, new_len = struct.unpack('<QHH', patch[pos:pos + 12])
-            pos += 12
+            offset, orig_len, new_len = struct.unpack('<QII', patch[pos:pos + 16])
+            pos += 16
 
             orig_bytes = patch[pos:pos + orig_len]
             pos += orig_len

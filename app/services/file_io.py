@@ -30,6 +30,7 @@ import docx  # Added for Word processing
 import openpyxl  # Added for Excel processing
 import pptx  # Added for PowerPoint processing
 import pypdf  # Added for PDF processing
+import pypdf.errors
 
 try:
     import defusedxml
@@ -353,12 +354,15 @@ class FileIOService:
                 dir_path.mkdir(parents=True, exist_ok=True)
 
                 fd, temp_path = tempfile.mkstemp(dir=dir_path)
+                fd_closed = False
                 try:
                     os.write(fd, encoded)
                     os.close(fd)
+                    fd_closed = True
                     shutil.move(temp_path, path)
                 except Exception:
-                    os.close(fd)
+                    if not fd_closed:
+                        os.close(fd)
                     if os.path.exists(temp_path):
                         os.unlink(temp_path)
                     raise
@@ -521,6 +525,10 @@ class FileIOService:
             for sig in self.BINARY_SIGNATURES:
                 if chunk.startswith(sig):
                     return True
+
+            # UTF-16 BOM text files naturally contain null bytes
+            if chunk.startswith((b'\xff\xfe', b'\xfe\xff')):
+                return False
 
             # Check for null bytes
             if b'\x00' in chunk:

@@ -138,7 +138,7 @@ class ConflictMarkerParser:
     @classmethod
     def has_conflict_markers(cls, content: str) -> bool:
         """Check if content contains conflict markers."""
-        return bool(cls.MARKER_START.search(content, re.MULTILINE))
+        return bool(re.search(cls.MARKER_START.pattern, content, re.MULTILINE))
 
     @classmethod
     def parse_conflicts(cls, lines: list[str]) -> list[dict]:

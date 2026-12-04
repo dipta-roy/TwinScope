@@ -117,7 +117,7 @@ class Updater(QObject):
 
             return l_parts > c_parts
         except Exception:
-            return str(latest) > str(current)
+            return latest > current
 
     def download_update(self, url: str, hash_url: Optional[str] = None) -> None:
         """Starts background download of the update."""
@@ -135,32 +135,39 @@ class Updater(QObject):
             total_size = int(response.headers.get("content-length", 0))
             downloaded = 0
 
-            temp_dir = tempfile.gettempdir()
-            msi_path = os.path.join(temp_dir, "TwinScope_Update.msi")
+            msi_path: Optional[str] = None
+            fd, msi_path = tempfile.mkstemp(prefix="TwinScope_Update_", suffix=".msi")
+            os.close(fd)
 
-            with open(msi_path, "wb") as f:
-                for chunk in response.iter_content(chunk_size=8192):
-                    if chunk:
-                        f.write(chunk)
-                        downloaded += len(chunk)
-                        if total_size > 0:
-                            progress = int((downloaded / total_size) * 100)
-                            self._notify("DOWNLOADING", progress)
+            try:
+                with open(msi_path, "wb") as f:
+                    for chunk in response.iter_content(chunk_size=8192):
+                        if chunk:
+                            f.write(chunk)
+                            downloaded += len(chunk)
+                            if total_size > 0:
+                                progress = int((downloaded / total_size) * 100)
+                                self._notify("DOWNLOADING", progress)
 
-            # Verify Hash if provided
-            if hash_url:
-                self._notify("VERIFYING_HASH", None)
-                hash_response = requests.get(hash_url, headers=headers, timeout=10)
-                hash_response.raise_for_status()
-                expected_hash = hash_response.text.split()[0].strip().lower()
-                local_hash = self._calculate_file_hash(msi_path)
+                # Verify Hash if provided
+                if hash_url:
+                    self._notify("VERIFYING_HASH", None)
+                    hash_response = requests.get(hash_url, headers=headers, timeout=10)
+                    hash_response.raise_for_status()
+                    hash_parts = hash_response.text.split()
+                    if not hash_parts:
+                        raise ValueError("Empty hash verification response.")
+                    expected_hash = hash_parts[0].strip().lower()
+                    local_hash = self._calculate_file_hash(msi_path)
 
-                if local_hash != expected_hash:
-                    if os.path.exists(msi_path):
-                        os.remove(msi_path)
-                    raise ValueError(f"Hash verification failed (expected {expected_hash}, got {local_hash}).")
+                    if local_hash != expected_hash:
+                        raise ValueError(f"Hash verification failed (expected {expected_hash}, got {local_hash}).")
 
-            self._notify("DOWNLOAD_COMPLETE", msi_path)
+                self._notify("DOWNLOAD_COMPLETE", msi_path)
+            except Exception:
+                if msi_path and os.path.exists(msi_path):
+                    os.remove(msi_path)
+                raise
 
         except Exception as e:
             logger.error(f"Download failed: {e}")
@@ -182,22 +189,31 @@ class Updater(QObject):
     def _install_worker(self, msi_path: str) -> None:
         try:
             current_exe = sys.executable
+            env = os.environ.copy()
+            env["TWINSCOPE_MSI"] = os.path.abspath(msi_path)
+            env["TWINSCOPE_EXE"] = os.path.abspath(current_exe)
 
-            # Command chain:
-            # 1. Wait 2s for current process shutdown
+            # Command chain via env vars to avoid shell metacharacter injection,
+            # and ping instead of timeout (which fails without console stdin):
+            # 1. Wait ~2s for current process shutdown
             # 2. Run MSI installer
-            # 3. Wait 2s for files release
+            # 3. Wait ~2s for files release
             # 4. Relaunch application
             # 5. Clean up temporary installer
-            cmd = (
-                f'timeout /t 2 /nobreak & '
-                f'start /wait "" msiexec /i "{msi_path}" /qn /norestart & '
-                f'timeout /t 2 /nobreak & '
-                f'start "" "{current_exe}" & '
-                f'del /q "{msi_path}"'
+            cmd_script = (
+                'ping -n 3 127.0.0.1 >nul & '
+                'start /wait "" msiexec /i "%TWINSCOPE_MSI%" /qn /norestart & '
+                'ping -n 3 127.0.0.1 >nul & '
+                'start "" "%TWINSCOPE_EXE%" & '
+                'del /q "%TWINSCOPE_MSI%"'
             )
 
-            subprocess.Popen(cmd, shell=True)  # nosec B602
+            creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            subprocess.Popen(
+                ["cmd.exe", "/c", cmd_script],
+                env=env,
+                creationflags=creationflags,
+            )
             self._notify("INSTALL_STARTED", msi_path)
 
         except Exception as e:

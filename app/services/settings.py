@@ -337,6 +337,9 @@ class SettingsManager:
             folder_left_only_color=colors_data.get('folder_left_only_color', ColorSettings().folder_left_only_color),
             folder_right_only_color=colors_data.get('folder_right_only_color', ColorSettings().folder_right_only_color),
             folder_conflict_color=colors_data.get('folder_conflict_color', ColorSettings().folder_conflict_color),
+            dark_added_background=colors_data.get('dark_added_background', ColorSettings().dark_added_background),
+            dark_removed_background=colors_data.get('dark_removed_background', ColorSettings().dark_removed_background),
+            dark_modified_background=colors_data.get('dark_modified_background', ColorSettings().dark_modified_background),
         )
 
         merge = MergeSettings(

@@ -13,7 +13,7 @@ from enum import Enum
 from threading import Lock
 from typing import Any, Callable, Optional, TypeVar
 
-from PyQt6.QtCore import QMutex, QMutexLocker, QObject, QRunnable, QThread, QThreadPool, pyqtSignal
+from PyQt6.QtCore import QMutex, QMutexLocker, QObject, QRunnable, QThread, QThreadPool, pyqtSignal, pyqtSlot
 
 from app.workers.base_worker import BaseWorker, RunnableWorker
 
@@ -38,6 +38,7 @@ class Task:
     priority: TaskPriority = TaskPriority.NORMAL
     callback: Optional[Callable[[Any], None]] = None
     error_callback: Optional[Callable[[Exception], None]] = None
+    cancel_callback: Optional[Callable[[], None]] = None
 
     def __lt__(self, other: 'Task') -> bool:
         """Compare by priority for heap ordering."""
@@ -320,6 +321,8 @@ class TaskQueue(QObject):
         self._running = False
         self._current_thread: Optional[QThread] = None
         self._current_worker: Optional[BaseWorker] = None
+        self._current_task: Optional[Task] = None
+        self._task_counter = 0
         self._mutex = QMutex()
 
     @property
@@ -340,19 +343,21 @@ class TaskQueue(QObject):
         *args,
         callback: Optional[Callable[[Any], None]] = None,
         error_callback: Optional[Callable[[Exception], None]] = None,
+        cancel_callback: Optional[Callable[[], None]] = None,
         **kwargs
     ) -> None:
         """Add a task to the queue."""
-        task = Task(
-            id=f"task_{len(self._queue)}",
-            func=func,
-            args=args,
-            kwargs=kwargs,
-            callback=callback,
-            error_callback=error_callback
-        )
-
         with QMutexLocker(self._mutex):
+            self._task_counter += 1
+            task = Task(
+                id=f"task_{self._task_counter}",
+                func=func,
+                args=args,
+                kwargs=kwargs,
+                callback=callback,
+                error_callback=error_callback,
+                cancel_callback=cancel_callback,
+            )
             self._queue.append(task)
 
         self._process_next()
@@ -363,7 +368,11 @@ class TaskQueue(QObject):
         callback: Optional[Callable[[Any], None]] = None
     ) -> None:
         """Add a worker to the queue."""
-        self.enqueue(worker.do_work, callback=callback)
+        self.enqueue(
+            worker.do_work,
+            callback=callback,
+            cancel_callback=worker.cancel,
+        )
 
     def clear(self) -> None:
         """Clear pending tasks."""
@@ -384,6 +393,7 @@ class TaskQueue(QObject):
 
             self._running = True
             task = self._queue.popleft()
+            self._current_task = task
 
         # Create worker for task
         worker = _TaskWorker(task)
@@ -391,10 +401,13 @@ class TaskQueue(QObject):
 
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
-        worker.signals.finished.connect(lambda r: self._on_task_complete(task, r))
-        worker.signals.error.connect(lambda t, m: self._on_task_error(task, m))
+        worker.signals.finished.connect(self._handle_worker_finished)
+        worker.signals.error.connect(self._handle_worker_error)
+        worker.signals.cancelled.connect(self._handle_worker_cancelled)
         worker.signals.finished.connect(thread.quit)
         worker.signals.error.connect(thread.quit)
+        worker.signals.cancelled.connect(thread.quit)
+        thread.finished.connect(worker.deleteLater)
         thread.finished.connect(thread.deleteLater)
 
         with QMutexLocker(self._mutex):
@@ -402,6 +415,37 @@ class TaskQueue(QObject):
             self._current_worker = worker
 
         thread.start()
+
+    @pyqtSlot(object)
+    def _handle_worker_finished(self, result: Any) -> None:
+        """Slot executed on queue thread when current worker finishes."""
+        with QMutexLocker(self._mutex):
+            task = self._current_task
+        if task is not None:
+            self._on_task_complete(task, result)
+
+    @pyqtSlot(str, str)
+    def _handle_worker_error(self, _error_type: str, error: str) -> None:
+        """Slot executed on queue thread when current worker errors."""
+        with QMutexLocker(self._mutex):
+            task = self._current_task
+        if task is not None:
+            self._on_task_error(task, error)
+
+    @pyqtSlot()
+    def _handle_worker_cancelled(self) -> None:
+        """Slot executed on queue thread when current worker is cancelled."""
+        with QMutexLocker(self._mutex):
+            self._running = False
+            self._current_thread = None
+            self._current_worker = None
+            self._current_task = None
+            has_more = len(self._queue) > 0
+
+        if has_more:
+            self._process_next()
+        else:
+            self.queue_empty.emit()
 
     def _on_task_complete(self, task: Task, result: Any) -> None:
         """Handle task completion."""
@@ -414,6 +458,7 @@ class TaskQueue(QObject):
             self._running = False
             self._current_thread = None
             self._current_worker = None
+            self._current_task = None
             has_more = len(self._queue) > 0
 
         if has_more:
@@ -432,6 +477,7 @@ class TaskQueue(QObject):
             self._running = False
             self._current_thread = None
             self._current_worker = None
+            self._current_task = None
             has_more = len(self._queue) > 0
 
         if has_more:
@@ -446,6 +492,12 @@ class _TaskWorker(BaseWorker):
     def __init__(self, task: Task):
         super().__init__()
         self.task = task
+
+    def cancel(self) -> None:
+        """Cancel both wrapper worker and inner worker if present."""
+        super().cancel()
+        if self.task.cancel_callback:
+            self.task.cancel_callback()
 
     def do_work(self) -> Any:
         """Execute the task."""

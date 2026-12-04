@@ -1083,7 +1083,10 @@ class MainWindow(QMainWindow):
 
     def _on_file_compare_complete(self, result, left_path: str, right_path: str, view: FileCompareView) -> None:
         """Handle file comparison completion."""
+        from PyQt6.sip import isdeleted
         self._hide_progress()
+        if isdeleted(view):
+            return
         view.set_diff_result(result)
         # No need to set current widget here, already done when tab is added
         self._add_to_recent(left_path, right_path)
@@ -1092,7 +1095,10 @@ class MainWindow(QMainWindow):
 
     def _on_folder_compare_complete(self, result, left_path: str, right_path: str, view: FolderCompareView) -> None:
         """Handle folder comparison completion."""
+        from PyQt6.sip import isdeleted
         self._hide_progress()
+        if isdeleted(view):
+            return
         view.set_compare_result(result)
         # No need to set current widget here, already done when tab is added
         self._add_to_recent(left_path, right_path)
@@ -1270,8 +1276,8 @@ class MainWindow(QMainWindow):
         # Check for unsaved changes in all tabs
         for i in range(self._stack.count()):
             widget = self._stack.widget(i)
-            # Exclude the welcome page (index 0) from unsaved changes check
-            if i > 0 and hasattr(widget, 'is_modified') and widget.is_modified():
+            # Exclude the welcome page from unsaved changes check
+            if widget != self._welcome_page and hasattr(widget, 'is_modified') and widget.is_modified():
                 reply = QMessageBox.question(
                     self,
                     "Unsaved Changes",

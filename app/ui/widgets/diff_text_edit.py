@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum, auto
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Optional, cast
 
 if TYPE_CHECKING:
     from app.services.settings import Theme
@@ -419,7 +419,7 @@ class DiffTextEdit(QPlainTextEdit):
     @staticmethod
     def _get_selection_format(sel: QTextEdit.ExtraSelection) -> QTextCharFormat:
         """Get the QTextCharFormat from an ExtraSelection avoiding PyQt6 type stub issues."""
-        return getattr(sel, "format")
+        return cast(QTextCharFormat, getattr(sel, "format"))
 
     def _highlight_current_line(self) -> None:
         """Highlight the current line."""
@@ -557,11 +557,17 @@ class DiffTextEdit(QPlainTextEdit):
                 (cursor.selectionStart(), cursor.selectionEnd())
             )
 
-        self._highlight_search_matches()
+            # Avoid infinite loop on zero-length regex matches (e.g. ".*", "^")
+            if cursor.selectionStart() == cursor.selectionEnd():
+                if cursor.atEnd():
+                    break
+                cursor.movePosition(QTextCursor.MoveOperation.NextCharacter)
 
         if self._search_matches:
             self._current_match_index = 0
             self._goto_match(0)
+        else:
+            self._highlight_search_matches()
 
         return len(self._search_matches)
 
@@ -590,6 +596,7 @@ class DiffTextEdit(QPlainTextEdit):
     def _goto_match(self, index: int) -> None:
         """Navigate to a specific match."""
         if 0 <= index < len(self._search_matches):
+            self._highlight_search_matches()
             start, end = self._search_matches[index]
             cursor = self.textCursor()
             cursor.setPosition(start)

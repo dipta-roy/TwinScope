@@ -142,7 +142,7 @@ class ConflictListWidget(QWidget):
 
     def _resolve_all(self, resolution: ConflictResolution) -> None:
         """Resolve all conflicts with the same resolution."""
-        for conflict_id, widget in self._conflict_widgets.items():
+        for widget in list(self._conflict_widgets.values()):
             if not widget.conflict.is_resolved:
                 widget._choose_resolution(resolution)
 

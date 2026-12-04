@@ -152,6 +152,7 @@ class FileCompareView(QWidget):
         self._unified_view = DiffTextEdit()
         self._unified_view.setReadOnly(True)
         self._unified_view.hide()
+        content_layout.addWidget(self._unified_view, 1)
 
         # Image compare view (hidden by default)
         self._image_compare_widget = ImageCompareWidget()
@@ -292,8 +293,8 @@ class FileCompareView(QWidget):
         self._diff_result = result
 
         # Update headers
-        self._left_path_label.setText(str(result.left_path))
-        self._right_path_label.setText(str(result.right_path))
+        self._left_path_label.setText(result.left_path)
+        self._right_path_label.setText(result.right_path)
 
         if isinstance(result, BinaryDiffResult):
             self._handle_binary_diff_result(result)
@@ -369,11 +370,11 @@ class FileCompareView(QWidget):
             right_doc = self._right_editor.document()
             if left_doc is not None and self._diff_result is not None:
                 self._left_highlighter = create_highlighter_for_file(
-                    left_doc, str(self._diff_result.left_path)
+                    left_doc, self._diff_result.left_path
                 )
             if right_doc is not None and self._diff_result is not None:
                 self._right_highlighter = create_highlighter_for_file(
-                    right_doc, str(self._diff_result.right_path)
+                    right_doc, self._diff_result.right_path
                 )
         except Exception as e:
             logging.warning(f"Could not initialize syntax highlighter: {e}")
@@ -448,7 +449,7 @@ class FileCompareView(QWidget):
 
     def _populate_unified_view(self) -> None:
         """Populate the unified diff view."""
-        if not self._diff_result:
+        if not self._diff_result or not hasattr(self._diff_result, 'get_unified_diff'):
             return
 
         lines = list(self._diff_result.get_unified_diff())
@@ -680,7 +681,7 @@ class FileCompareView(QWidget):
 
     def use_left_all(self) -> None:
         """Use left version for all differences."""
-        if not self._diff_result:
+        if not self._diff_result or not hasattr(self._diff_result, 'line_pairs'):
             return
 
         any_changed = False
@@ -710,7 +711,7 @@ class FileCompareView(QWidget):
 
     def use_right_all(self) -> None:
         """Use right version for all differences."""
-        if not self._diff_result:
+        if not self._diff_result or not hasattr(self._diff_result, 'line_pairs'):
             return
 
         any_changed = False
@@ -803,8 +804,8 @@ class FileCompareView(QWidget):
             # This relies on MainWindow's implementation of _start_file_comparison_worker
             if hasattr(self.window(), '_start_file_comparison_worker'):
                  self.window()._start_file_comparison_worker(
-                     str(self._diff_result.left_path),
-                     str(self._diff_result.right_path),
+                     self._diff_result.left_path,
+                     self._diff_result.right_path,
                      target_view=self
                  )
 

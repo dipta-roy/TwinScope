@@ -173,19 +173,23 @@ class FolderSync:
 
             try:
                 if item.action == SyncAction.COPY_TO_RIGHT:
-                    copied = self._copy_file(
-                        left_root / item.relative_path,
-                        right_root / item.relative_path
-                    )
-                    bytes_copied += copied
+                    src = left_root / item.relative_path
+                    dst = right_root / item.relative_path
+                    if src.is_dir():
+                        dst.mkdir(parents=True, exist_ok=True)
+                    else:
+                        copied = self._copy_file(src, dst)
+                        bytes_copied += copied
                     items_copied += 1
 
                 elif item.action == SyncAction.COPY_TO_LEFT:
-                    copied = self._copy_file(
-                        right_root / item.relative_path,
-                        left_root / item.relative_path
-                    )
-                    bytes_copied += copied
+                    src = right_root / item.relative_path
+                    dst = left_root / item.relative_path
+                    if src.is_dir():
+                        dst.mkdir(parents=True, exist_ok=True)
+                    else:
+                        copied = self._copy_file(src, dst)
+                        bytes_copied += copied
                     items_copied += 1
 
                 elif item.action == SyncAction.DELETE_RIGHT:
@@ -450,6 +454,8 @@ class FolderSync:
 
     def _delete_path(self, path: Path) -> None:
         """Delete a file or directory."""
+        if not path.exists():
+            return
         if self.options.create_backup:
             backup_path = path.with_suffix(path.suffix + self.options.backup_suffix)
             if path.is_dir():

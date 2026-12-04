@@ -135,11 +135,14 @@ class BaseWorker(QObject):
 
     def cancel(self) -> None:
         """Request cancellation."""
+        should_emit = False
         with QMutexLocker(self._mutex):
             self._cancelled = True
             if self._state == WorkerState.RUNNING:
                 self._state = WorkerState.CANCELLING
-        self.signals.state_changed.emit(WorkerState.CANCELLING)
+                should_emit = True
+        if should_emit:
+            self.signals.state_changed.emit(WorkerState.CANCELLING)
 
     @pyqtSlot()
     def run(self) -> None:
@@ -163,6 +166,10 @@ class BaseWorker(QObject):
                 self._result = result
                 self.state = WorkerState.COMPLETED
                 self.signals.finished.emit(result)
+
+        except (CancelledException, InterruptedError):
+            self.state = WorkerState.CANCELLED
+            self.signals.cancelled.emit()
 
         except Exception as e:
             self._error = (type(e).__name__, str(e))
@@ -261,6 +268,7 @@ class RunnableWorker(QRunnable):
         self.kwargs = kwargs
         self.signals = WorkerSignals()
         self._cancelled = False
+        self._mutex = QMutex()
         self.setAutoDelete(True)
 
     @pyqtSlot()
@@ -268,14 +276,19 @@ class RunnableWorker(QRunnable):
         """Execute the function."""
         try:
             result = self.func(*self.args, **self.kwargs)
-            if not self._cancelled:
+            with QMutexLocker(self._mutex):
+                cancelled = self._cancelled
+            if cancelled:
+                self.signals.cancelled.emit()
+            else:
                 self.signals.finished.emit(result)
         except Exception as e:
             self.signals.error.emit(type(e).__name__, str(e))
 
     def cancel(self) -> None:
         """Request cancellation."""
-        self._cancelled = True
+        with QMutexLocker(self._mutex):
+            self._cancelled = True
 
 
 class WorkerThread(QThread):

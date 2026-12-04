@@ -15,7 +15,7 @@ def calculate_sha256(filepath: str) -> str:
 
 def calculate_sha1(filepath: str) -> str:
     """Calculates the SHA1 hash of a file."""
-    sha1_hash = hashlib.sha1()
+    sha1_hash = hashlib.sha1(usedforsecurity=False)
     with open(filepath, "rb") as f:
         for byte_block in iter(lambda: f.read(65536), b""):
             sha1_hash.update(byte_block)

@@ -7,9 +7,9 @@ Provides tree-based display of folder comparison results.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Optional, cast
+from typing import Any, Optional
 
-from PyQt6.QtCore import QModelIndex, QPoint, QRect, QTimer, Qt, pyqtSignal, pyqtSlot
+from PyQt6.QtCore import QModelIndex, QPoint, QTimer, Qt, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QAction, QColor, QFont, QPainter
 from PyQt6.QtWidgets import (
     QComboBox,
@@ -59,8 +59,7 @@ class FolderCompareDelegate(QStyledItemDelegate):
             color = self._colors.folder_conflict_color
 
         if color:
-            rect = cast(QRect, option.rect)
-            painter.fillRect(rect, QColor(color))
+            painter.fillRect(option.rect, QColor(color))
 
         # Call the base class paint to draw text, icons, etc.
         super().paint(painter, option, index)
@@ -91,6 +90,9 @@ class FolderCompareView(QWidget):
 
         self._result: Optional[FolderCompareResult] = None
         self._model: Optional[FolderCompareModel] = None
+        self._proxy_model: Optional[FolderCompareProxyModel] = None
+        self._left_path: Optional[Path] = None
+        self._right_path: Optional[Path] = None
 
         self._setup_ui()
         self._setup_connections()

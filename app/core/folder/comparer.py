@@ -40,7 +40,7 @@ class CompareOptions:
     use_hash: bool = True
     hash_algorithm: str = 'sha256'
     quick_compare: bool = True  # Use size + mtime before content
-    calculate_similarity: bool = False  # Defer eager similarity calculation to improve scan speed
+    calculate_similarity: bool = True  # Calculate similarity percentage for modified files
 
     # Content comparison options
     ignore_line_endings: bool = True
@@ -92,6 +92,7 @@ class FolderComparer:
         self.options = options or CompareOptions()
         self._cancelled = False
         self._progress_callback: Optional[Callable[[CompareProgress], None]] = None
+        self._active_scanners: list[FolderScanner] = []
 
     def compare(
         self,
@@ -142,25 +143,30 @@ class FolderComparer:
             ignore_permission_errors=self.options.ignore_errors,
         )
 
-        scanner = FolderScanner(scan_options)
+        left_scanner = FolderScanner(scan_options)
+        right_scanner = FolderScanner(scan_options)
+        self._active_scanners = [left_scanner, right_scanner]
 
-        with ThreadPoolExecutor(max_workers=2) as executor:
-            left_future = executor.submit(
-                scanner.scan,
-                left_path,
-                lambda p: self._report_progress('scanning_left', p.current_path, p.files_found, 0, 0)
-            )
-            right_future = executor.submit(
-                scanner.scan,
-                right_path,
-                lambda p: self._report_progress('scanning_right', p.current_path, p.files_found, 0, 0)
-            )
+        try:
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                left_future = executor.submit(
+                    left_scanner.scan,
+                    left_path,
+                    lambda p: self._report_progress('scanning_left', p.current_path, p.files_found, 0, 0)
+                )
+                right_future = executor.submit(
+                    right_scanner.scan,
+                    right_path,
+                    lambda p: self._report_progress('scanning_right', p.current_path, p.files_found, 0, 0)
+                )
 
-            self._report_progress('scanning_left', '', 0, 0, 0) # Initial progress report
-            self._report_progress('scanning_right', '', 0, 0, 0) # Initial progress report
+                self._report_progress('scanning_left', '', 0, 0, 0) # Initial progress report
+                self._report_progress('scanning_right', '', 0, 0, 0) # Initial progress report
 
-            left_scan = left_future.result()
-            right_scan = right_future.result()
+                left_scan = left_future.result()
+                right_scan = right_future.result()
+        finally:
+            self._active_scanners = []
 
         if self._cancelled:
             logging.info("FolderComparer - Comparison cancelled during left scan.")
@@ -201,6 +207,8 @@ class FolderComparer:
     def cancel(self) -> None:
         """Cancel ongoing comparison."""
         self._cancelled = True
+        for scanner in list(self._active_scanners):
+            scanner.cancel()
 
     def _compare_scans(
         self,
@@ -401,7 +409,7 @@ class FolderComparer:
             # Size check
             if left_meta.size != right_meta.size:
                 similarity = 0.0
-                if self.options.calculate_similarity and self.options.compare_contents and left_meta.size < 1024 * 1024:
+                if self._should_calculate_similarity(left_meta, right_meta):
                     similarity = self._calculate_similarity(left_path, right_path)
 
                 return FileCompareResult(
@@ -415,24 +423,24 @@ class FolderComparer:
 
             # If sizes match and we don't need content compare, check mtime
             if not self.options.compare_contents:
-                if left_meta.modified_time == right_meta.modified_time:
-                    return FileCompareResult(
-                        relative_path=rel_path,
-                        left_metadata=left_meta,
-                        right_metadata=right_meta,
-                        status=FileStatus.IDENTICAL,
-                        compare_method=CompareMethod.TIMESTAMP,
-                        similarity=1.0,
-                    )
+                is_same_mtime = left_meta.modified_time == right_meta.modified_time
+                return FileCompareResult(
+                    relative_path=rel_path,
+                    left_metadata=left_meta,
+                    right_metadata=right_meta,
+                    status=FileStatus.IDENTICAL if is_same_mtime else FileStatus.MODIFIED,
+                    compare_method=CompareMethod.TIMESTAMP,
+                    similarity=1.0 if is_same_mtime else 0.0,
+                )
 
         # Skip large files
-        if left_meta.size > self.options.max_file_size:
+        if max(left_meta.size, right_meta.size) > self.options.max_file_size:
             # Just compare by size/mtime
             is_same = (left_meta.size == right_meta.size and
                       left_meta.modified_time == right_meta.modified_time)
 
             similarity = 1.0 if is_same else 0.0
-            if not is_same and self.options.calculate_similarity and self.options.compare_contents and left_meta.size < 1024 * 1024:
+            if not is_same and self._should_calculate_similarity(left_meta, right_meta):
                 similarity = self._calculate_similarity(left_path, right_path)
 
             return FileCompareResult(
@@ -456,7 +464,7 @@ class FolderComparer:
             status = FileStatus.IDENTICAL if is_identical else FileStatus.MODIFIED
             similarity = 1.0 if is_identical else 0.0
 
-            if not is_identical and self.options.calculate_similarity and self.options.compare_contents and left_meta.size < 1024 * 1024:
+            if not is_identical and self._should_calculate_similarity(left_meta, right_meta):
                 similarity = self._calculate_similarity(left_path, right_path)
 
             return FileCompareResult(
@@ -470,7 +478,7 @@ class FolderComparer:
 
         # Default: identical if same size
         similarity = 1.0 if left_meta.size == right_meta.size else 0.0
-        if similarity == 0.0 and self.options.calculate_similarity and self.options.compare_contents and left_meta.size < 1024 * 1024:
+        if similarity == 0.0 and self._should_calculate_similarity(left_meta, right_meta):
             similarity = self._calculate_similarity(left_path, right_path)
 
         return FileCompareResult(
@@ -480,6 +488,14 @@ class FolderComparer:
             status=FileStatus.IDENTICAL if left_meta.size == right_meta.size else FileStatus.MODIFIED,
             compare_method=CompareMethod.SIZE,
             similarity=similarity
+        )
+
+    def _should_calculate_similarity(self, left_meta: FileMetadata, right_meta: FileMetadata) -> bool:
+        """Return whether similarity calculation should run for a modified file pair."""
+        return (
+            self.options.calculate_similarity
+            and self.options.compare_contents
+            and max(left_meta.size, right_meta.size) < 1024 * 1024
         )
 
     def _calculate_similarity(self, left_path: Path, right_path: Path) -> float:
@@ -498,13 +514,19 @@ class FolderComparer:
                 except ImportError as e:
                     logging.debug(f"FolderComparer - Image comparison unavailable (missing PIL): {e}")
                     return 0.0
-                except (IOError, ValueError, OSError) as e:
+                except (OSError, ValueError) as e:
                     logging.warning(f"FolderComparer - Image diff failed for {left_path} vs {right_path}: {e}")
                     return 0.0
 
             # Try to read as text or document
-            res1 = io_service.read_file(left_path)
-            res2 = io_service.read_file(right_path)
+            res1 = io_service.read_file(
+                left_path,
+                normalize_line_endings=self.options.ignore_line_endings,
+            )
+            res2 = io_service.read_file(
+                right_path,
+                normalize_line_endings=self.options.ignore_line_endings,
+            )
 
             if res1.success and res2.success and res1.content and res2.content:
                 lines1 = res1.content.lines
