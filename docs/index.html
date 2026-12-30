@@ -4,14 +4,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-    <title>TwinScope - Advanced File & Folder Comparison</title>
-    <meta name="theme-color" content="#0f172a">
+    <title>TwinScope - Effortless File & Folder Comparison for Windows</title>
+    <meta name="theme-color" content="#18191c">
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="apple-touch-icon" href="favicon.png">
 
     <!-- SEO Meta Tags -->
     <meta name="description"
-        content="TwinScope is a cross-platform file and folder comparison tool. Compare text, images, binary files, and sync folders with advanced three-way merging and robust security features.">
+        content="TwinScope makes comparing files, folders, and images effortless. Spot exact changes, merge versions safely, and keep folders in sync—100% offline on Windows.">
     <meta name="keywords"
-        content="TwinScope, file comparison, folder comparison, diff tool, merge tool, three-way merge, local processing, secure software, Dipta Roy">
+        content="TwinScope, file comparison, folder comparison, diff tool, merge tool, three-way merge, folder sync, Windows app, Dipta Roy">
     <meta name="author" content="Dipta Roy">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
     <meta name="google-site-verification" content="V2aWVlDv5P8RGX3Jwh850Y5VYpejlc5atUr3PNJCR8k" />
@@ -19,18 +24,18 @@
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://github.com/dipta-roy/TwinScope">
-    <meta property="og:title" content="TwinScope - Advanced File & Folder Comparison">
+    <meta property="og:title" content="TwinScope - Effortless File & Folder Comparison">
     <meta property="og:description"
-        content="Cross-platform file and folder comparison tool with secure local-only processing and advanced three-way merging.">
+        content="Spot every difference in seconds. Compare documents, folders, and images with 100% private, offline processing on Windows.">
     <meta property="og:site_name" content="TwinScope">
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@diptaroy">
     <meta name="twitter:creator" content="@diptaroy">
-    <meta property="twitter:title" content="TwinScope - Advanced File & Folder Comparison">
+    <meta property="twitter:title" content="TwinScope - Effortless File & Folder Comparison">
     <meta property="twitter:description"
-        content="Cross-platform file and folder comparison tool with secure local-only processing and advanced three-way merging.">
+        content="Spot every difference in seconds. Compare documents, folders, and images with 100% private, offline processing on Windows.">
 
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-2EZ7F16X02"></script>
@@ -44,154 +49,471 @@
     <!-- Fonts & Icons -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-    <div class="background-animation">
+    <!-- Scroll Progress Bar -->
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+    <!-- Animated Background -->
+    <div class="background-animation" aria-hidden="true">
+        <div class="bg-grid"></div>
         <div class="blob blob-1"></div>
         <div class="blob blob-2"></div>
         <div class="blob blob-3"></div>
     </div>
 
-    <nav class="glass-nav">
+    <!-- Navigation -->
+    <nav class="glass-nav" id="navbar">
         <div class="nav-content">
-            <div class="logo">
-                <i class="fa-solid fa-code-compare"></i> TwinScope
-            </div>
-            <ul class="nav-links">
+            <a href="#" class="logo">
+                <img src="favicon.png" alt="TwinScope Logo" class="nav-logo-img">
+                <span>TwinScope</span>
+                <span class="version-pill">v1.3.0</span>
+            </a>
+
+            <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle navigation menu" aria-expanded="false">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+
+            <ul class="nav-links" id="navLinks">
                 <li><a href="#features">Features</a></li>
+                <li><a href="#playground">Try Live</a></li>
                 <li><a href="#screenshots">Screenshots</a></li>
-                <li><a href="#security">Security</a></li>
-                <li><a href="#download" class="btn-download">Download</a></li>
+                <li><a href="#security">Privacy</a></li>
+                <li>
+                    <a href="https://github.com/dipta-roy/TwinScope/releases/download/v1.3.0/TwinScope_Setup_1.3.0.msi"
+                       class="btn-download">
+                        <i class="fa-solid fa-download"></i> Download Free
+                    </a>
+                </li>
             </ul>
         </div>
     </nav>
 
+    <!-- Hero Section -->
     <header class="hero">
-        <div class="glass-panel hero-content">
-            <h1 class="gradient-text">Spot the Difference. Instantly.</h1>
-            <p>A professional, highly secure file and folder comparison tool built for modern workflows. Experience
-                advanced three-way merging with local-only, zero-telemetry processing.</p>
-            <div class="hero-buttons">
-                <a href="#download" class="btn-primary"><i class="fa-solid fa-download"></i> Download v1.1</a>
-                <a href="https://github.com/dipta-roy/TwinScope" target="_blank" class="btn-secondary"><i
-                        class="fa-brands fa-github"></i> View Source</a>
+        <div class="glass-panel hero-content reveal">
+            <div class="hero-logo-wrap">
+                <img src="favicon.png" alt="TwinScope Logo" class="hero-logo-img">
             </div>
+
+            <a href="#download" class="release-badge">
+                <span class="pulse-dot"></span>
+                <span>New: <strong>TwinScope v1.3.0</strong> is now available for Windows</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </a>
+
+            <h1 class="gradient-text">Spot Every Difference.<br>In Seconds.</h1>
+
+            <p class="hero-subtitle">
+                Stop hunting through files line by line. TwinScope highlights exactly what changed across
+                documents, folders, and images—helping you merge edits and sync backups with
+                <strong>100% offline privacy</strong>.
+            </p>
+
+            <div class="hero-buttons">
+                <a href="https://github.com/dipta-roy/TwinScope/releases/download/v1.3.0/TwinScope_Setup_1.3.0.msi"
+                   class="btn-primary btn-glow">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Download for Windows (v1.3.0)</span>
+                </a>
+                <a href="#playground" class="btn-secondary">
+                    <i class="fa-solid fa-play"></i>
+                    <span>Try Interactive Demo</span>
+                </a>
+            </div>
+
             <div class="tech-stack">
-                <span><i class="fa-brands fa-python"></i> Python 3.10+</span>
-                <span><i class="fa-solid fa-window-maximize"></i> PyQt6</span>
-                <span><i class="fa-brands fa-windows"></i> Windows</span>
+                <span><i class="fa-solid fa-shield-halved"></i> 100% Offline &amp; Private</span>
+                <span><i class="fa-brands fa-windows"></i> Windows Installer (.msi)</span>
+                <span><i class="fa-solid fa-ban"></i> Zero Tracking or Ads</span>
+                <span><i class="fa-solid fa-bolt"></i> Fast &amp; Lightweight</span>
             </div>
         </div>
     </header>
 
+    <!-- Features Section -->
     <section id="features" class="section">
-        <h2 class="section-title">Core Features</h2>
+        <div class="section-header reveal">
+            <span class="section-tag">Why TwinScope</span>
+            <h2 class="section-title">Built to Save You Hours of Manual Checking</h2>
+            <p class="section-desc">Whether you're reviewing drafts, organizing backups, or resolving conflicting edits, TwinScope makes differences unmistakable.</p>
+        </div>
+
         <div class="grid">
-            <div class="glass-card feature-card">
-                <i class="fa-regular fa-file-code feature-icon"></i>
-                <h3>Text File Comparison</h3>
-                <p>Side-by-side & unified views, syntax highlighting, and intraline change detection to see exactly what
-                    changed.</p>
+            <div class="glass-card feature-card reveal">
+                <div class="feature-icon-wrap">
+                    <i class="fa-regular fa-file-lines feature-icon"></i>
+                </div>
+                <h3>Crystal-Clear File Comparison</h3>
+                <p>View files side by side or in a single unified view. Character-level highlighting pinpoints the exact words or numbers that changed.</p>
             </div>
-            <div class="glass-card feature-card">
-                <i class="fa-regular fa-folder-open feature-icon"></i>
-                <h3>Folder Comparison</h3>
-                <p>Color-coded tree visualization of recursive directory differences, supporting lazy loading for
-                    thousands of files.</p>
+
+            <div class="glass-card feature-card reveal">
+                <div class="feature-icon-wrap">
+                    <i class="fa-regular fa-folder-open feature-icon"></i>
+                </div>
+                <h3>Instant Folder Insights</h3>
+                <p>Compare entire folders in moments with color-coded badges showing what is identical, modified, or missing on either side.</p>
             </div>
-            <div class="glass-card feature-card">
-                <i class="fa-solid fa-code-branch feature-icon"></i>
-                <h3>Three-Way Merge</h3>
-                <p>Interactive conflict resolution between base, left, and right versions with automatic simple merge
-                    capabilities.</p>
+
+            <div class="glass-card feature-card reveal">
+                <div class="feature-icon-wrap">
+                    <i class="fa-solid fa-code-branch feature-icon"></i>
+                </div>
+                <h3>Effortless 3-Way Merging</h3>
+                <p>Combine edits from two different versions without losing work. Automatically merge safe changes and pick winners for conflicts in one click.</p>
             </div>
-            <div class="glass-card feature-card">
-                <i class="fa-solid fa-microchip feature-icon"></i>
-                <h3>Advanced Tools</h3>
-                <p>Byte-level binary comparison, side-by-side image comparison, folder synchronization, and SHA-512 hash
-                    verification.</p>
+
+            <div class="glass-card feature-card reveal">
+                <div class="feature-icon-wrap">
+                    <i class="fa-regular fa-images feature-icon"></i>
+                </div>
+                <h3>Images &amp; Binary Files</h3>
+                <p>Compare PNG, JPG, and WebP images side by side to catch subtle visual edits, or inspect any binary file byte by byte.</p>
+            </div>
+
+            <div class="glass-card feature-card reveal">
+                <div class="feature-icon-wrap">
+                    <i class="fa-solid fa-arrows-rotate feature-icon"></i>
+                </div>
+                <h3>Smart Sync &amp; Verification</h3>
+                <p>Keep backup folders in sync with custom rules, export clean comparison reports, and verify file integrity with built-in checksums.</p>
+            </div>
+
+            <div class="glass-card feature-card reveal">
+                <div class="feature-icon-wrap">
+                    <i class="fa-solid fa-wand-magic-sparkles feature-icon"></i>
+                </div>
+                <h3>Designed for Comfort</h3>
+                <p>Switch seamlessly between Light and Dark modes, drag and drop files straight into the window, and jump back into recent sessions anytime.</p>
             </div>
         </div>
     </section>
 
+    <!-- Interactive Live Diff & Merge Playground -->
+    <section id="playground" class="section">
+        <div class="section-header reveal">
+            <span class="section-tag">Interactive Preview</span>
+            <h2 class="section-title">See How TwinScope Highlights Changes</h2>
+            <p class="section-desc">Edit the text below, switch layouts, or resolve a simulated merge conflict right in your browser.</p>
+        </div>
+
+        <div class="glass-panel playground-container reveal">
+            <!-- Playground Toolbar -->
+            <div class="playground-toolbar">
+                <div class="playground-tabs" role="tablist">
+                    <button class="tab-btn active" data-mode="side-by-side" role="tab" aria-selected="true">
+                        <i class="fa-solid fa-columns"></i> Side-by-Side
+                    </button>
+                    <button class="tab-btn" data-mode="unified" role="tab" aria-selected="false">
+                        <i class="fa-solid fa-align-left"></i> Unified View
+                    </button>
+                    <button class="tab-btn" data-mode="three-way" role="tab" aria-selected="false">
+                        <i class="fa-solid fa-code-branch"></i> 3-Way Merge
+                    </button>
+                </div>
+
+                <div class="playground-controls" id="diffControls">
+                    <label class="toggle-chip" title="Ignore extra spaces at the start or end of lines">
+                        <input type="checkbox" id="ignoreWhitespace">
+                        <span>Ignore Extra Spaces</span>
+                    </label>
+                    <label class="toggle-chip" title="Highlight exact word and character changes inside modified lines">
+                        <input type="checkbox" id="intralineHighlight" checked>
+                        <span>Word-Level Highlight</span>
+                    </label>
+                    <select id="presetSelect" class="preset-select" aria-label="Choose a sample">
+                        <option value="proposal">Sample: Project Brief</option>
+                        <option value="budget">Sample: Release Checklist</option>
+                        <option value="reset">Reset Text</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Diff Stats Bar -->
+            <div class="diff-stats-bar" id="diffStatsBar">
+                <span class="stat-badge stat-added"><i class="fa-solid fa-plus"></i> <span id="statAdded">0</span> added</span>
+                <span class="stat-badge stat-removed"><i class="fa-solid fa-minus"></i> <span id="statRemoved">0</span> removed</span>
+                <span class="stat-badge stat-modified"><i class="fa-solid fa-pen"></i> <span id="statModified">0</span> changed</span>
+                <span class="stat-hint"><i class="fa-solid fa-keyboard"></i> Try typing in either box to watch changes update live</span>
+            </div>
+
+            <!-- Side-by-Side / Unified View -->
+            <div id="diffWorkspace" class="diff-workspace">
+                <div class="diff-editors" id="diffEditors">
+                    <div class="editor-pane">
+                        <div class="pane-header">
+                            <span><i class="fa-regular fa-file-lines"></i> Original Version</span>
+                            <span class="pane-badge">Draft 1</span>
+                        </div>
+                        <textarea id="leftInput" class="code-input" spellcheck="false" aria-label="Original text"></textarea>
+                        <div id="leftRendered" class="code-rendered" aria-live="polite"></div>
+                    </div>
+
+                    <div class="editor-pane">
+                        <div class="pane-header">
+                            <span><i class="fa-regular fa-file-lines"></i> Updated Version</span>
+                            <span class="pane-badge pane-badge-accent">Final</span>
+                        </div>
+                        <textarea id="rightInput" class="code-input" spellcheck="false" aria-label="Updated text"></textarea>
+                        <div id="rightRendered" class="code-rendered" aria-live="polite"></div>
+                    </div>
+                </div>
+
+                <div id="unifiedOutput" class="unified-output hidden" aria-live="polite"></div>
+            </div>
+
+            <!-- Three-Way Merge View -->
+            <div id="mergeWorkspace" class="merge-workspace hidden">
+                <div class="merge-grid">
+                    <div class="merge-pane">
+                        <div class="pane-header">
+                            <span><i class="fa-solid fa-user"></i> Your Edits</span>
+                            <button class="merge-action-btn" data-pick="left">Use Mine</button>
+                        </div>
+                        <pre class="merge-code" id="mergeLeftCode"></pre>
+                    </div>
+
+                    <div class="merge-pane">
+                        <div class="pane-header">
+                            <span><i class="fa-solid fa-layer-group"></i> Original File</span>
+                        </div>
+                        <pre class="merge-code" id="mergeBaseCode"></pre>
+                    </div>
+
+                    <div class="merge-pane">
+                        <div class="pane-header">
+                            <span><i class="fa-solid fa-users"></i> Teammate's Edits</span>
+                            <button class="merge-action-btn" data-pick="right">Use Theirs</button>
+                        </div>
+                        <pre class="merge-code" id="mergeRightCode"></pre>
+                    </div>
+                </div>
+
+                <div class="merge-result-pane">
+                    <div class="pane-header">
+                        <span><i class="fa-solid fa-check-double"></i> Final Merged File <span id="mergeStatusBadge" class="merge-status conflict">Conflict Detected</span></span>
+                        <div class="merge-result-actions">
+                            <button class="merge-action-btn" data-pick="both">Keep Both</button>
+                            <button class="merge-action-btn secondary" data-pick="reset">Reset</button>
+                        </div>
+                    </div>
+                    <pre class="merge-code merge-output-code" id="mergeOutputCode"></pre>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Screenshots Section -->
     <section id="screenshots" class="section">
-        <h2 class="section-title">Interface Previews</h2>
+        <div class="section-header reveal">
+            <span class="section-tag">Product Tour</span>
+            <h2 class="section-title">Clean, Clutter-Free Interface</h2>
+            <p class="section-desc">Designed to keep your focus on what matters. Click any preview to view it full screen.</p>
+        </div>
+
         <div class="screenshots-grid">
-            <div class="glass-card screenshot-card">
-                <img src="https://raw.githubusercontent.com/dipta-roy/TwinScope/main/screenshots/Home_Screen.png"
-                    alt="Home Screen" class="screenshot-img">
-                <h3>Home Screen</h3>
+            <div class="glass-card screenshot-card reveal" data-index="0">
+                <div class="screenshot-frame">
+                    <img src="https://raw.githubusercontent.com/dipta-roy/TwinScope/main/screenshots/Home_Screen.png"
+                         alt="TwinScope Home Screen" class="screenshot-img" loading="lazy">
+                    <div class="screenshot-overlay">
+                        <i class="fa-solid fa-magnifying-glass-plus"></i>
+                        <span>Click to Expand</span>
+                    </div>
+                </div>
+                <h3>Welcome &amp; Quick Start</h3>
+                <p>Jump straight into comparing files, folders, or recent sessions.</p>
             </div>
-            <div class="glass-card screenshot-card">
-                <img src="https://raw.githubusercontent.com/dipta-roy/TwinScope/main/screenshots/File_Compare.png"
-                    alt="File Comparison" class="screenshot-img">
-                <h3>File Comparison</h3>
+
+            <div class="glass-card screenshot-card reveal" data-index="1">
+                <div class="screenshot-frame">
+                    <img src="https://raw.githubusercontent.com/dipta-roy/TwinScope/main/screenshots/File_Compare.png"
+                         alt="TwinScope File Comparison" class="screenshot-img" loading="lazy">
+                    <div class="screenshot-overlay">
+                        <i class="fa-solid fa-magnifying-glass-plus"></i>
+                        <span>Click to Expand</span>
+                    </div>
+                </div>
+                <h3>Side-by-Side Comparison</h3>
+                <p>Spot every added, removed, or modified word at a glance.</p>
             </div>
-            <div class="glass-card screenshot-card">
-                <img src="https://raw.githubusercontent.com/dipta-roy/TwinScope/main/screenshots/Folder_Compare.png"
-                    alt="Folder Comparison" class="screenshot-img">
-                <h3>Folder Comparison</h3>
+
+            <div class="glass-card screenshot-card reveal" data-index="2">
+                <div class="screenshot-frame">
+                    <img src="https://raw.githubusercontent.com/dipta-roy/TwinScope/main/screenshots/Folder_Compare.png"
+                         alt="TwinScope Folder Comparison" class="screenshot-img" loading="lazy">
+                    <div class="screenshot-overlay">
+                        <i class="fa-solid fa-magnifying-glass-plus"></i>
+                        <span>Click to Expand</span>
+                    </div>
+                </div>
+                <h3>Folder Overview</h3>
+                <p>See differences across thousands of files in one organized tree.</p>
             </div>
         </div>
     </section>
 
+    <!-- Keyboard Shortcuts Explorer -->
+    <section id="shortcuts" class="section">
+        <div class="section-header reveal">
+            <span class="section-tag">Work Faster</span>
+            <h2 class="section-title">Handy Keyboard Shortcuts</h2>
+            <p class="section-desc">Zip between changes and copy edits in a single keystroke.</p>
+        </div>
+
+        <div class="glass-panel shortcuts-panel reveal">
+            <div class="shortcut-filters" role="tablist">
+                <button class="filter-btn active" data-category="all">All</button>
+                <button class="filter-btn" data-category="general">General</button>
+                <button class="filter-btn" data-category="navigation">Navigation</button>
+                <button class="filter-btn" data-category="edit">Editing</button>
+                <button class="filter-btn" data-category="view">View</button>
+            </div>
+
+            <div class="shortcuts-grid" id="shortcutsGrid">
+                <div class="shortcut-item" data-category="general">
+                    <span>Compare Files</span>
+                    <div class="kbd-group"><kbd>Ctrl</kbd> + <kbd>O</kbd></div>
+                </div>
+                <div class="shortcut-item" data-category="general">
+                    <span>Compare Folders</span>
+                    <div class="kbd-group"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></div>
+                </div>
+                <div class="shortcut-item" data-category="general">
+                    <span>Three-Way Merge</span>
+                    <div class="kbd-group"><kbd>Ctrl</kbd> + <kbd>M</kbd></div>
+                </div>
+                <div class="shortcut-item" data-category="general">
+                    <span>Save Changes</span>
+                    <div class="kbd-group"><kbd>Ctrl</kbd> + <kbd>S</kbd></div>
+                </div>
+                <div class="shortcut-item" data-category="navigation">
+                    <span>Next Difference</span>
+                    <div class="kbd-group"><kbd>F8</kbd></div>
+                </div>
+                <div class="shortcut-item" data-category="navigation">
+                    <span>Previous Difference</span>
+                    <div class="kbd-group"><kbd>Shift</kbd> + <kbd>F8</kbd></div>
+                </div>
+                <div class="shortcut-item" data-category="navigation">
+                    <span>Jump to First / Last Change</span>
+                    <div class="kbd-group"><kbd>Ctrl</kbd> + <kbd>Home</kbd> / <kbd>End</kbd></div>
+                </div>
+                <div class="shortcut-item" data-category="navigation">
+                    <span>Go to Line</span>
+                    <div class="kbd-group"><kbd>Ctrl</kbd> + <kbd>G</kbd></div>
+                </div>
+                <div class="shortcut-item" data-category="edit">
+                    <span>Copy Left to Right</span>
+                    <div class="kbd-group"><kbd>Alt</kbd> + <kbd>Right</kbd></div>
+                </div>
+                <div class="shortcut-item" data-category="edit">
+                    <span>Copy Right to Left</span>
+                    <div class="kbd-group"><kbd>Alt</kbd> + <kbd>Left</kbd></div>
+                </div>
+                <div class="shortcut-item" data-category="edit">
+                    <span>Find / Find Next</span>
+                    <div class="kbd-group"><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>F3</kbd></div>
+                </div>
+                <div class="shortcut-item" data-category="view">
+                    <span>Refresh Comparison</span>
+                    <div class="kbd-group"><kbd>F5</kbd></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Security Section -->
     <section id="security" class="section">
-        <h2 class="section-title">Security Transparency</h2>
-        <div class="glass-panel security-panel">
+        <div class="section-header reveal">
+            <span class="section-tag">Privacy First</span>
+            <h2 class="section-title">Your Files Never Leave Your Computer</h2>
+        </div>
+
+        <div class="glass-panel security-panel reveal">
             <div class="security-grid">
-                <div>
-                    <h3><i class="fa-solid fa-shield-halved"></i> Local-Only Processing</h3>
-                    <p>Your files never leave your machine. No cloud uploads, no telemetry, no internet connection
-                        required. Absolute privacy by design.</p>
+                <div class="security-item">
+                    <h3><i class="fa-solid fa-shield-halved"></i> 100% Offline Processing</h3>
+                    <p>Everything runs locally on your Windows PC. No cloud uploads, no account required, and zero background tracking.</p>
                 </div>
-                <div>
-                    <h3><i class="fa-solid fa-box-check"></i> Standard MSI Installer</h3>
-                    <p>Clean installs via industry-standard Windows Installer. No temporary "dropper" scripts, ensuring
-                        adherence to strict directory standards.</p>
+                <div class="security-item">
+                    <h3><i class="fa-solid fa-box-open"></i> Clean Windows Installer</h3>
+                    <p>Standard Windows MSI setup that installs cleanly into Program Files and uninstalls without leaving clutter behind.</p>
                 </div>
-                <div>
-                    <h3><i class="fa-solid fa-lock"></i> Digitally Signed</h3>
-                    <p>Cryptographically sealed builds to ensure zero tampering. We use strict dependency pinning and
-                        XXE protection.</p>
+                <div class="security-item">
+                    <h3><i class="fa-solid fa-lock"></i> Digitally Signed Builds</h3>
+                    <p>Every official installer is cryptographically signed so you can verify it is genuine and hasn't been tampered with.</p>
                 </div>
             </div>
         </div>
     </section>
 
+    <!-- Download Section -->
     <section id="download" class="section">
-        <h2 class="section-title">Get Started</h2>
-        <div class="glass-card download-card">
-            <h3>TwinScope Setup v1.1.0</h3>
-            <p>Download the Windows MSI installer to get started immediately.</p>
-            <a href="https://github.com/dipta-roy/TwinScope/releases" class="btn-primary btn-large"><i
-                    class="fa-solid fa-download"></i> Download .msi</a>
+        <div class="glass-card download-card reveal">
+            <span class="section-tag">Get Started Today</span>
+            <h3>Download TwinScope v1.3.0</h3>
+            <p>Install TwinScope on Windows in under a minute and start comparing files with confidence.</p>
+
+            <div class="download-actions">
+                <a href="https://github.com/dipta-roy/TwinScope/releases/download/v1.3.0/TwinScope_Setup_1.3.0.msi"
+                   class="btn-primary btn-large btn-glow">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Download TwinScope_Setup_1.3.0.msi</span>
+                </a>
+                <a href="https://github.com/dipta-roy/TwinScope/releases" target="_blank" rel="noopener noreferrer" class="btn-secondary">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span>Release Notes</span>
+                </a>
+            </div>
 
             <div class="verify-instructions">
-                <h4>How to Verify Authenticity</h4>
+                <h4><i class="fa-solid fa-certificate"></i> Optional: Verify Installer Authenticity</h4>
                 <ol>
-                    <li>Download the Code Verification Certificate zip from the source.</li>
-                    <li>Install the <code>Signed_By_Dipta_CodeSigningPublicKey.cer</code> into "Trusted People".</li>
-                    <li>Right click the MSI -> Properties -> Digital Signatures.</li>
-                    <li>Verify "This digital signature is OK."</li>
+                    <li>
+                        Download the
+                        <a href="https://github.com/dipta-roy/dipta-roy.github.io/blob/main/downloads/Code%20Verifying%20Certificates.zip"
+                           target="_blank" rel="noopener noreferrer">Code Verification Certificate</a> zip.
+                    </li>
+                    <li>Unzip and install <code>Signed_By_Dipta_CodeSigningPublicKey.cer</code> into <strong>Trusted People</strong> (Current User).</li>
+                    <li>Right-click <code>TwinScope_Setup_1.3.0.msi</code> &rarr; <strong>Properties</strong> &rarr; <strong>Digital Signatures</strong>.</li>
+                    <li>Select <strong>Signed_By_Dipta</strong> &rarr; <strong>Details</strong> and confirm it says <em>"This digital signature is OK."</em></li>
                 </ol>
             </div>
         </div>
     </section>
 
+    <!-- Footer -->
     <footer class="glass-footer">
-        <p>Made with <i class="fa-solid fa-heart" style="color: #ef4444;"></i> by Dipta Roy</p>
-        <p>Licensed under the MIT License</p>
+        <div class="footer-content">
+            <p>Made with <i class="fa-solid fa-heart" style="color: #ef4444;"></i> by <a href="https://github.com/dipta-roy" target="_blank" rel="noopener noreferrer">Dipta Roy</a></p>
+            <p>
+                TwinScope v1.3.0 &bull;
+                <a href="https://github.com/dipta-roy/TwinScope/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a> &bull;
+                <a href="https://github.com/dipta-roy/TwinScope" target="_blank" rel="noopener noreferrer">GitHub</a>
+            </p>
+        </div>
     </footer>
 
-    <!-- Image Modal -->
-    <div id="imageModal" class="modal">
-        <span class="close-modal">&times;</span>
-        <img class="modal-content" id="modalImg">
-        <div id="modalCaption"></div>
+    <!-- Enhanced Image Lightbox Modal -->
+    <div id="imageModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalCaption">
+        <button class="close-modal" aria-label="Close modal">&times;</button>
+        <button class="modal-nav modal-prev" id="modalPrev" aria-label="Previous screenshot">
+            <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <div class="modal-figure">
+            <img class="modal-content" id="modalImg" alt="">
+            <div id="modalCaption"></div>
+        </div>
+        <button class="modal-nav modal-next" id="modalNext" aria-label="Next screenshot">
+            <i class="fa-solid fa-chevron-right"></i>
+        </button>
     </div>
 
     <script src="script.js"></script>
